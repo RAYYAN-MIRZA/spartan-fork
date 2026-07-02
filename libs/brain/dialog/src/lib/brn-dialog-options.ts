@@ -19,6 +19,8 @@ export type BrnDialogOptions = {
 	backdropClass: string | string[];
 	direction?: Direction;
 	closeOnOutsidePointerEvents: boolean;
+	/** Return `false` to keep the dialog open for this outside pointer event. */
+	closePredicate?: (event: Event) => boolean;
 	disableClose: boolean;
 	hasBackdrop: boolean;
 	id: string;

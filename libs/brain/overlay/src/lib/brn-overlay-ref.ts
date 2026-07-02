@@ -63,15 +63,16 @@ export class BrnOverlayRef<OverlayResult = unknown> {
 		);
 	}
 
-	public dismiss(reason: BrnOverlayDismissReason, target?: EventTarget | null): boolean {
+	public dismiss(reason: BrnOverlayDismissReason, event?: Event): boolean {
 		const options = this.initialOptions;
 		if (!this.open || options.disableClose) return false;
 		if (reason === 'outside') {
 			if (!options.closeOnOutsidePointerEvents) return false;
+			if (event && options.closePredicate && !options.closePredicate(event)) return false;
 			// The trigger lives outside the overlay panel, so CDK reports clicks on it as "outside".
 			// Treat them as inside the widget and let the trigger's own handler toggle instead - this
 			// avoids a close/re-open race that flickers the open/close animation.
-			if (this._isWithinOrigin(target)) return false;
+			if (this._isWithinOrigin(event?.target)) return false;
 		}
 
 		this.close();

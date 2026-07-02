@@ -71,10 +71,13 @@ export class BrnDialogRef<DialogResult = unknown> {
 		);
 	}
 
-	public dismiss(reason: BrnDialogDismissReason): boolean {
+	public dismiss(reason: BrnDialogDismissReason, event?: Event): boolean {
 		const options = this.initialOptions;
 		if (!this.open || options.disableClose) return false;
-		if (reason === 'outside' && !options.closeOnOutsidePointerEvents) return false;
+		if (reason === 'outside') {
+			if (!options.closeOnOutsidePointerEvents) return false;
+			if (event && options.closePredicate && !options.closePredicate(event)) return false;
+		}
 
 		this.close();
 		return true;

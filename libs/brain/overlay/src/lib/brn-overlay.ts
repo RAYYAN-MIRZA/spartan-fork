@@ -82,6 +82,8 @@ export class BrnOverlay<TResult = unknown, TContext extends Record<string, unkno
 		this._defaultOptions.closeOnOutsidePointerEvents,
 		{ transform: booleanAttribute },
 	);
+	/** Return `false` to keep the overlay open for this outside pointer event. */
+	public readonly closePredicate = input<(event: Event) => boolean>();
 
 	public readonly attachTo = input<BrnOverlayOptions['attachTo']>(this._defaultOptions.attachTo);
 	public readonly attachPositions = input<BrnOverlayOptions['attachPositions']>(this._defaultOptions.attachPositions);
@@ -100,6 +102,7 @@ export class BrnOverlay<TResult = unknown, TContext extends Record<string, unkno
 		positionStrategy: this.getPositionStrategy(),
 		scrollStrategy: this.getScrollStrategy(),
 		closeOnOutsidePointerEvents: this.closeOnOutsidePointerEvents(),
+		closePredicate: this.closePredicate(),
 		attachTo: this.getAttachTo(),
 		attachPositions: this.getAttachPositions(),
 		disableClose: this.disableClose(),

@@ -14,6 +14,8 @@ export type BrnOverlayOptions = {
 	autoFocus: boolean;
 	backdropClass: string | string[];
 	closeOnOutsidePointerEvents: boolean;
+	/** Return `false` to keep the overlay open for this outside pointer event. */
+	closePredicate?: (event: Event) => boolean;
 	direction?: Direction;
 	disableClose: boolean;
 	hasBackdrop: boolean;

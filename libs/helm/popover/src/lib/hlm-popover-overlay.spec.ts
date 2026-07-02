@@ -62,6 +62,48 @@ class PopoverOverlayHost {
 })
 class PopoverTwoHost {}
 
+/** Keeps the popover open when the pointer event lands in a sibling CDK overlay pane. */
+const keepOpenInNestedOverlays = (event: Event): boolean => {
+	const target = event.target;
+	if (!(target instanceof Node)) return true;
+	const container = document.querySelector('.cdk-overlay-container');
+	if (!container) return true;
+	const panes = container.querySelectorAll('.cdk-overlay-pane');
+	if (panes.length <= 1) return true;
+	const popoverPane = panes[0];
+	for (const pane of Array.from(panes)) {
+		if (pane !== popoverPane && pane.contains(target)) return false;
+	}
+	return true;
+};
+
+const createNestedOverlayPane = (): HTMLElement => {
+	const container = document.querySelector('.cdk-overlay-container')!;
+	const pane = document.createElement('div');
+	pane.classList.add('cdk-overlay-pane');
+	pane.innerHTML = '<button data-testid="nested-option">Option</button>';
+	container.appendChild(pane);
+	return pane;
+};
+
+@Component({
+	selector: 'hlm-popover-close-predicate-host',
+	imports: [HlmPopover, HlmPopoverContent, HlmPopoverPortal, HlmPopoverTrigger],
+	providers: [Directionality],
+	changeDetection: ChangeDetectionStrategy.OnPush,
+	template: `
+		<hlm-popover [closePredicate]="closePredicate()">
+			<button hlmPopoverTrigger>open</button>
+			<hlm-popover-content *hlmPopoverPortal="let ctx">
+				<input data-testid="field" />
+			</hlm-popover-content>
+		</hlm-popover>
+	`,
+})
+class PopoverClosePredicateHost {
+	public readonly closePredicate = input<(event: Event) => boolean>(() => true);
+}
+
 const popoverOf = (view: Awaited<ReturnType<typeof render>>) =>
 	view.fixture.debugElement.query(By.directive(HlmPopover)).injector.get(BrnPopover);
 
@@ -140,6 +182,67 @@ describe('HlmPopover overlay behaviour', () => {
 		// it would close and then the trigger's own toggle would re-open it - leaving it open and
 		// flickering the animation. Treating the origin as inside lets the toggle close it cleanly.
 		pointerClick(trigger);
+		view.detectChanges();
+		await flush();
+
+		expect(popover.stateComputed()).toBe('closed');
+	});
+
+	it('does not dismiss when closePredicate returns false for an outside pointer event', async () => {
+		const view = await render(PopoverClosePredicateHost, {
+			inputs: { closePredicate: () => false },
+		});
+		const popover = popoverOf(view);
+
+		popover.open();
+		view.detectChanges();
+		await flush();
+		expect(popover.stateComputed()).toBe('open');
+
+		pointerClick(document.body);
+		view.detectChanges();
+		await flush();
+
+		expect(popover.stateComputed()).toBe('open');
+	});
+
+	it('dismisses when closePredicate returns true for an outside pointer event', async () => {
+		const view = await render(PopoverClosePredicateHost, {
+			inputs: { closePredicate: () => true },
+		});
+		const popover = popoverOf(view);
+
+		popover.open();
+		view.detectChanges();
+		await flush();
+
+		pointerClick(document.body);
+		view.detectChanges();
+		await flush();
+
+		expect(popover.stateComputed()).toBe('closed');
+	});
+
+	it('stays open when a sibling nested overlay receives a pointer event (select-in-popover)', async () => {
+		const view = await render(PopoverClosePredicateHost, {
+			inputs: { closePredicate: keepOpenInNestedOverlays },
+		});
+		const popover = popoverOf(view);
+
+		popover.open();
+		view.detectChanges();
+		await flush();
+		expect(popover.stateComputed()).toBe('open');
+
+		createNestedOverlayPane();
+		const nestedOption = document.querySelector('[data-testid="nested-option"]') as HTMLButtonElement;
+		pointerClick(nestedOption);
+		view.detectChanges();
+		await flush();
+
+		expect(popover.stateComputed()).toBe('open');
+
+		pointerClick(document.body);
 		view.detectChanges();
 		await flush();
 
